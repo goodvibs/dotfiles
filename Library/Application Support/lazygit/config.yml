@@ -13,7 +13,6 @@ gui:
   mainPanelSplitMode: flexible
   showRandomTip: false
   showCommandLog: false
-  showRootItemInFileTree: false
   scrollOffMargin: 4
   # Keep the useful key-hint footer, including the panel-jump keys.
   showListFooter: true
