@@ -2,7 +2,7 @@
 #
 # A Nushell port of the Powerlevel10k "pure" prompt configured in ~/.p10k.zsh:
 #
-#   [user@host] dir git-status [duration] MODE ❯          12:34:56 PM
+#   nu [user@host] dir git-status [duration] MODE ❯       12:34:56 PM
 #
 # Left prompt segments, in the same order as POWERLEVEL9K_LEFT_PROMPT_ELEMENTS:
 #   context (only for SSH or root), dir, vcs, command_execution_time (>= 5s),
@@ -152,9 +152,15 @@ def prompt-char [glyph: string]: nothing -> string {
     paint (if $failed { $red } else { $magenta }) $glyph
 }
 
+# Grey italic "nu", the leftmost segment. The zsh prompt shows "zsh" the same way.
+def shell-segment []: nothing -> string {
+    $"(ansi --escape {fg: $grey attr: i})nu(ansi reset)"
+}
+
 # The left prompt: everything before the mode badge and prompt char.
 export def left []: nothing -> string {
     [
+        (shell-segment)
         (context-segment)
         (dir-segment)
         (git-segment)

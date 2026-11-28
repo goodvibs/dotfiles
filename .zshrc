@@ -3,6 +3,14 @@ HOMEBREW_PREFIX=/opt/homebrew
 source "$HOMEBREW_PREFIX/share/powerlevel10k/powerlevel10k.zsh-theme"
 source "$HOME/.p10k.zsh"
 
+# Grey italic "zsh" at the far left, matching the "nu" segment in the Nushell prompt.
+prompt_shell() {
+  p10k segment -f 242 -t $'%{\e[3m%}zsh%{\e[23m%}'
+}
+instant_prompt_shell() {
+  prompt_shell
+}
+
 ### ALIASES
 alias e='eza -a'
 alias lg='lazygit'

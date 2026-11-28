@@ -48,6 +48,7 @@
 
   # Left prompt segments.
   typeset -g POWERLEVEL9K_LEFT_PROMPT_ELEMENTS=(
+    shell                     # "zsh", so this prompt is distinct from Nushell
     context                   # user@host
     dir                       # current directory
     vcs                       # git status
