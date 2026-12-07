@@ -1,0 +1,116 @@
+#!/bin/zsh
+
+set -euo pipefail
+
+usage() {
+  print -u2 "Usage: worktree-new [repo-path] <branch> [base-ref]"
+  exit 1
+}
+
+if (( $# < 1 || $# > 3 )); then
+  usage
+fi
+
+if [[ "$1" == "-h" || "$1" == "--help" ]]; then
+  usage
+fi
+
+local repo_arg branch base_ref=""
+if (( $# == 1 )); then
+  repo_arg="$PWD"
+  branch="$1"
+else
+  repo_arg="$1"
+  branch="$2"
+  base_ref="${3:-}"
+fi
+
+if [[ -z "$branch" ]]; then
+  print -u2 "worktree-new: branch name cannot be empty"
+  exit 1
+fi
+
+if ! git -C "$repo_arg" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  print -u2 "worktree-new: not a git repository: $repo_arg"
+  exit 1
+fi
+
+local common_dir main_repo
+common_dir=$(git -C "$repo_arg" rev-parse --path-format=absolute --git-common-dir)
+if [[ "${common_dir:t}" == ".git" ]]; then
+  main_repo="${common_dir:h}"
+else
+  main_repo=$(git -C "$repo_arg" rev-parse --show-toplevel)
+fi
+
+local parent_dir="${main_repo:h}"
+local repo_name="${main_repo:t}"
+
+# Sanitize branch name into a filesystem-safe slug.
+local slug="$branch"
+slug="${slug//[\/[:space:]]/-}"
+slug="${slug//[^A-Za-z0-9._-]/-}"
+while [[ "$slug" == *--* ]]; do
+  slug="${slug//--/-}"
+done
+slug="${slug#-}"
+slug="${slug%-}"
+
+if [[ -z "$slug" ]]; then
+  print -u2 "worktree-new: could not derive a valid directory slug from branch: $branch"
+  exit 1
+fi
+
+local target="${parent_dir}/${repo_name}--${slug}"
+if [[ -e "$target" ]]; then
+  print -u2 "worktree-new: target path already exists: $target"
+  exit 1
+fi
+
+# Resolve branch: existing local -> existing origin/<branch> -> new branch from base_ref/origin/HEAD/HEAD.
+if git -C "$main_repo" show-ref --verify --quiet "refs/heads/$branch"; then
+  git -C "$main_repo" worktree add "$target" "$branch" >&2
+elif git -C "$main_repo" show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+  git -C "$main_repo" worktree add -b "$branch" "$target" "origin/$branch" >&2
+else
+  if [[ -z "$base_ref" ]]; then
+    base_ref=$(git -C "$main_repo" symbolic-ref --quiet refs/remotes/origin/HEAD 2>/dev/null || true)
+    if [[ -z "$base_ref" ]]; then
+      base_ref="HEAD"
+    fi
+  fi
+  git -C "$main_repo" worktree add -b "$branch" "$target" "$base_ref" >&2
+fi
+
+# Copy files listed in .worktreeinclude (if present in the main repo root).
+if [[ -f "$main_repo/.worktreeinclude" ]]; then
+  (
+    cd "$main_repo"
+    setopt null_glob
+    local line pattern rel
+    local -a matches
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      line="${line%$'\r'}"
+      line="${line#"${line%%[![:space:]]*}"}"
+      line="${line%"${line##*[![:space:]]}"}"
+      [[ -z "$line" || "$line" == \#* ]] && continue
+
+      pattern="${line#./}"
+      if [[ "$pattern" == /* || "$pattern" == ".." || "$pattern" == ../* || "$pattern" == */../* || "$pattern" == */.. ]]; then
+        print -u2 "worktree-new: skipping unsafe .worktreeinclude entry: $line"
+        continue
+      fi
+
+      matches=( ${~pattern} )
+      for rel in "${matches[@]}"; do
+        [[ -e "$rel" || -L "$rel" ]] || continue
+        if [[ "$rel" == */* ]]; then
+          mkdir -p "$target/${rel:h}"
+        fi
+        cp -RpP "$rel" "$target/$rel"
+      done
+    done < "$main_repo/.worktreeinclude"
+  )
+fi
+
+print -r -- "$target"
