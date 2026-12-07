@@ -201,6 +201,75 @@ rex.client = {}
 ---@param args? table
 function rex.client.queue(name, args) end
 
+--- Custom UI -------------------------------------------------------------------
+
+---@alias rex.UiIcon
+---| "document"
+---| "folder"
+---| "branch"
+---| "terminal"
+---| "code"
+---| "server"
+---| "database"
+---| "package"
+---| "globe"
+---| "link"
+---| "person"
+---| "tag"
+---| "clock"
+---| "star"
+---| "gear"
+---| "plus"
+
+---@alias rex.UiFailureReason
+---| "cancelled"
+---| "timeout"
+---| "no_client"
+---| "unsupported"
+---| "busy"
+---| "failed"
+
+--- Options for `rex.ui.input`.
+---@class rex.UiInputOpts
+---@field title string Names the question
+---@field placeholder? string Hint shown while the field is empty
+---@field value? string Initial text in the field
+---@field confirm? string Label of the row that submits
+---@field timeout? number Seconds to wait for an answer (default 300, max 3600)
+
+--- One item in `rex.ui.pick`.
+---@class rex.UiPickItem
+---@field id string Returned when chosen; unique within `items`
+---@field title? string Main text; defaults to `id`
+---@field subtitle? string Second, quieter line
+---@field icon? rex.UiIcon Icon name
+---@field detail? string Short text at the far end of the row
+---@field selected? boolean Start ticked (only with `multiple = true`)
+
+--- Options for `rex.ui.pick`.
+---@class rex.UiPickOpts : rex.UiInputOpts
+---@field items (rex.UiPickItem|string)[] List of up to 2,000 items
+---@field multiple? boolean Allow choosing several items (returns `string[]`)
+---@field allow_other? boolean Allow answering with typed text (returns `{ text: string }`)
+
+--- Prompt the user in connected Rex apps' command palettes.
+---@class rex.UiApi
+rex.ui = {}
+
+--- Ask for a line of text in the command palette. Actions only.
+---@param opts rex.UiInputOpts
+---@return string|nil text
+---@return rex.UiFailureReason? why
+---@return string? detail
+function rex.ui.input(opts) end
+
+--- Show a filterable list in the command palette. Actions only.
+---@param opts rex.UiPickOpts
+---@return string|string[]|{ text: string }|nil answer
+---@return rex.UiFailureReason? why
+---@return string? detail
+function rex.ui.pick(opts) end
+
 --- Calling Rex -----------------------------------------------------------------
 
 --- Calls any server method by its full name, such as `"session.list"`.
@@ -532,6 +601,30 @@ function rex.servers() end
 ---@return rex.Server
 function rex.server(label) end
 
+--- Settings and resume matchers ------------------------------------------------
+
+--- Sets a dot-delimited Rex setting, such as `"resume.trust.codex"`. Config file only.
+---@param key string
+---@param value boolean|number|string|table
+function rex.set(key, value) end
+
+--- A matcher value for resume rules.
+---@class rex.Matcher
+---@overload fun(opts?: { prefix?: string }): rex.Matcher
+
+--- Matchers for `resume.trust` rules.
+---@class rex.MatchApi
+---@field uuid rex.Matcher Matches a UUID
+---@field id rex.Matcher Matches 1 to 128 letters, digits, and underscores
+---@field name rex.Matcher Matches a name (1 to 255 chars of letters, digits, `_ . - @ : /`)
+---@field any rex.Matcher Matches any non-empty non-flag argument (`detect = true` rules only)
+rex.match = {}
+
+--- Matches a path inside `dir`, but not `dir` itself.
+---@param dir string Absolute path or starting with `~`
+---@return rex.Matcher
+function rex.match.under(dir) end
+
 --- Script values (set by `rex do`) ---------------------------------------------
 
 --- The script's arguments.
@@ -545,3 +638,7 @@ rex.session_id = nil
 --- The ID of the block the script runs against.
 ---@type string?
 rex.block_id = nil
+
+--- The ID of the client named with `-C` or `REX_CLIENT`, or `nil`.
+---@type string?
+rex.client_id = nil
