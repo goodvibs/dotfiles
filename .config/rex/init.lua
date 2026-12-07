@@ -17,6 +17,8 @@ rex.bind("shift+cmd+k", "pane.focus.up")
 rex.bind("shift+cmd+j", "pane.focus.down")
 
 -- Select a window by position within the action's current session.
+-- Rex's built-in client.tab.goto indexes across all visible sidebar tabs rather
+-- than scoping to the active session.
 rex.action{
   name = "session_tab_goto",
   title = "Go to Session Tab",
@@ -25,14 +27,21 @@ rex.action{
   run = function(ctx, args)
     local view, err = rex.session.view{}
     if err ~= nil then error(err, 0) end
-    if view == nil or view.windows == nil then
-      error("Could not inspect the current session's tabs", 0)
+    if view == nil or view.windows == nil or #view.windows == 0 then
+      return
     end
 
-    local window = view.windows[args.index]
-    if window == nil then
-      error("No tab " .. args.index .. " in the current session", 0)
+    local count = #view.windows
+    local index = args.index
+    if index < 0 then
+      index = math.max(1, count + 1 + index)
+    elseif index < 1 then
+      index = 1
+    elseif index > count then
+      index = count
     end
+
+    local window = view.windows[index]
 
     local _, focus_err = rex.session.focus_window{
       window_id = window.window_id,
@@ -55,34 +64,58 @@ for index = 1, 9 do
   rex.bind("cmd+[Digit" .. index .. "]", "session_tab_goto", { index = index })
 end
 
+local projects = require("projects")
+
+rex.action{
+  name = "project_session_open",
+  title = "Open Project Session (Path)",
+  description = "Open or switch to a project session for the given directory.",
+  args = { project = "string" },
+  run = function(ctx, args)
+    return projects.open(ctx, args.project)
+  end,
+}
+
 rex.action{
   name = "project_session_picker",
   title = "Open Project Session",
   description = "Choose a project and open Helix, an agent, and a shell.",
-  run = function()
-    local layer, err = rex.session.new_layer{
-      bounds = { 0.1, 0.1, 0.8, 0.8 },
-      focus = true,
-      layout = rex.layout.block{
-        flavor = "com.superlogical.terminal.shell",
-        options = {
-          shell = "none",
-          command = {
-            "zsh",
-            "-f",
-            "-c",
-            'exec "$HOME/.config/rex/scripts/project-session-bootstrap"',
-          },
-        },
-      },
-    }
-    if err ~= nil then error(err, 0) end
-    if layer == nil then error("Could not create the project picker layer", 0) end
+  keywords = "project repo workspace switch open",
+  run = function(ctx)
+    local home = os.getenv("HOME") or ""
+    local dirs = projects.list()
+    if #dirs == 0 then
+      error("No git projects found via ~/.local/bin/project-filter", 0)
+    end
 
-    return {
-      layer_id = layer.layer_id,
-      block_id = layer.block_ids and layer.block_ids[1],
+    local open_sessions = projects.open_sessions()
+    local items = {}
+    for _, path in ipairs(dirs) do
+      local name = path:match("([^/]+)$") or path
+      local subtitle = path
+      if home ~= "" and path:sub(1, #home) == home then
+        subtitle = "~" .. path:sub(#home + 1)
+      end
+      table.insert(items, {
+        id = path,
+        title = name,
+        subtitle = subtitle,
+        icon = "folder",
+        detail = open_sessions[name] and "open" or nil,
+      })
+    end
+
+    local chosen, why, detail = rex.ui.pick{
+      title = "Open Project Session",
+      placeholder = "Filter projects…",
+      items = items,
     }
+    if chosen == nil then
+      if why == "cancelled" then return end
+      error("Project picker failed (" .. tostring(why) .. (detail and (": " .. detail) or "") .. ")", 0)
+    end
+
+    return projects.open(ctx, chosen, open_sessions)
   end,
 }
 

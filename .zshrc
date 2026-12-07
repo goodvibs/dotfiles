@@ -101,7 +101,7 @@ zshrc-open() {
 
 project-widget() {
   local project
-  project=$("$HOME/.config/rex/scripts/project-picker")
+  project=$(project-picker)
 
   if [[ -n "$project" ]]; then
     BUFFER="cd ${(q)project}"
