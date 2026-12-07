@@ -1,7 +1,28 @@
-#!/bin/zsh
+#!/usr/bin/env nu
 
-fd --hidden --type d --type f --max-depth 2 '^\.git$' \
-  "$HOME/Developer/Work" \
-  "$HOME/Developer/Personal" \
-  2>/dev/null |
-sed -E 's|/\.git/?$||'
+# Discover git repositories and linked worktrees under ~/Developer/{Work,Personal}.
+def main [] {
+    let roots = (
+        [
+            ($env.HOME | path join 'Developer' 'Work')
+            ($env.HOME | path join 'Developer' 'Personal')
+        ]
+        | where {|dir| $dir | path exists }
+    )
+
+    if ($roots | is-empty) {
+        return
+    }
+
+    let result = (^fd --hidden --type d --type f --max-depth 2 '^\.git$' ...$roots | complete)
+    let dirs = (
+        $result.stdout
+        | lines
+        | where {|line| $line != '' }
+        | each {|line| $line | str replace --regex '/\.git/?$' '' }
+    )
+
+    if not ($dirs | is-empty) {
+        print ($dirs | str join (char nl))
+    }
+}

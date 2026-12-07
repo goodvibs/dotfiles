@@ -202,8 +202,9 @@ function M.create_worktree(ctx, repo_dir, branch, base_ref)
   end
 
   local script = home_dir() .. "/.local/bin/worktree-new"
-  local argv = { script, repo_dir, branch }
+  local argv = { script, branch, "--repo", repo_dir }
   if base_ref ~= nil and trim(base_ref) ~= "" then
+    table.insert(argv, "--base")
     table.insert(argv, trim(base_ref))
   end
 
