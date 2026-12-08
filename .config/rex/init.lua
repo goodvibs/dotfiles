@@ -78,9 +78,18 @@ rex.action{
   name = "project_session_open",
   title = "Open Project Session (Path)",
   description = "Open or switch to a project session for the given directory.",
-  args = { project = "string" },
+  args = {
+    project = "string",
+    agent_model = "string?",
+    agent_mode = "string?",
+    agent_prompt = "string?",
+  },
   run = function(ctx, args)
-    return projects.open(ctx, args.project)
+    return projects.open(ctx, args.project, nil, {
+      model = args.agent_model,
+      mode = args.agent_mode,
+      prompt = args.agent_prompt,
+    })
   end,
 }
 
@@ -125,9 +134,20 @@ rex.action{
   name = "worktree_session_create",
   title = "Create Worktree Session (Path)",
   description = "Create a sibling git worktree and open a Rex session for it.",
-  args = { repo = "string", branch = "string", base = "string?" },
+  args = {
+    repo = "string",
+    branch = "string",
+    base = "string?",
+    agent_model = "string?",
+    agent_mode = "string?",
+    agent_prompt = "string?",
+  },
   run = function(ctx, args)
-    return projects.create_worktree(ctx, args.repo, args.branch, args.base)
+    return projects.create_worktree(ctx, args.repo, args.branch, args.base, {
+      model = args.agent_model,
+      mode = args.agent_mode,
+      prompt = args.agent_prompt,
+    })
   end,
 }
 

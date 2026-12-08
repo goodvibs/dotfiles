@@ -118,12 +118,45 @@ function M.open_sessions()
   return sessions
 end
 
+--- Build the argv list for launching the Agent tab with optional model, mode, and prompt.
+--- @param agent_opts { model: string?, mode: string?, prompt: string? }?
+--- @return string[]
+function M.build_agent_command(agent_opts)
+  local cmd = { "agent" }
+  if type(agent_opts) ~= "table" then
+    return cmd
+  end
+
+  local model = trim(agent_opts.model)
+  if model ~= "" then
+    table.insert(cmd, "--model")
+    table.insert(cmd, model)
+  end
+
+  local mode = trim(agent_opts.mode)
+  if mode ~= "" then
+    if mode ~= "plan" and mode ~= "ask" then
+      error("Invalid agent_mode: " .. mode .. " (expected 'plan' or 'ask')", 0)
+    end
+    table.insert(cmd, "--mode")
+    table.insert(cmd, mode)
+  end
+
+  local prompt = trim(agent_opts.prompt)
+  if prompt ~= "" then
+    table.insert(cmd, prompt)
+  end
+
+  return cmd
+end
+
 --- Open an existing project session or create a new one with Editor, Agent, and Shell windows.
 --- @param ctx rex.Context?
 --- @param dir string
 --- @param open_sessions table<string, string>?
+--- @param agent_opts { model: string?, mode: string?, prompt: string? }?
 --- @return { session_id: string, existing: boolean }
-function M.open(ctx, dir, open_sessions)
+function M.open(ctx, dir, open_sessions, agent_opts)
   if type(dir) ~= "string" or dir == "" then
     error("Project directory is required", 0)
   end
@@ -140,6 +173,8 @@ function M.open(ctx, dir, open_sessions)
     return { session_id = existing_id, existing = true }
   end
 
+  local agent_cmd = M.build_agent_command(agent_opts)
+
   local created, err = rex.call("session.create", {
     label = session_name,
     initial_windows = {
@@ -154,7 +189,7 @@ function M.open(ctx, dir, open_sessions)
         window_label = "Agent",
         layout = rex.layout.block{
           flavor = "com.superlogical.terminal.shell",
-          options = { cwd = dir, command = { "agent" } },
+          options = { cwd = dir, command = agent_cmd },
         },
       },
       {
@@ -190,8 +225,9 @@ end
 --- @param repo_dir string
 --- @param branch string
 --- @param base_ref string?
+--- @param agent_opts { model: string?, mode: string?, prompt: string? }?
 --- @return { path: string, session_id: string, existing: boolean }
-function M.create_worktree(ctx, repo_dir, branch, base_ref)
+function M.create_worktree(ctx, repo_dir, branch, base_ref, agent_opts)
   repo_dir = expand_path(trim(repo_dir)):gsub("/+$", "")
   branch = trim(branch)
   if repo_dir == "" then
@@ -200,6 +236,9 @@ function M.create_worktree(ctx, repo_dir, branch, base_ref)
   if branch == "" then
     error("Branch name is required", 0)
   end
+
+  -- Validate agent options up front so invalid flags fail before creating a worktree.
+  M.build_agent_command(agent_opts)
 
   local script = home_dir() .. "/.local/bin/worktree-new"
   local argv = { script, branch, "--repo", repo_dir }
@@ -227,7 +266,7 @@ function M.create_worktree(ctx, repo_dir, branch, base_ref)
     error("worktree-new did not output a worktree path", 0)
   end
 
-  local opened = M.open(ctx, created_path)
+  local opened = M.open(ctx, created_path, nil, agent_opts)
   return {
     path = created_path,
     session_id = opened.session_id,
