@@ -18,13 +18,13 @@ Accept any mix of Jira URLs/keys, existing or new branch names, and short task d
 1. **Fetch Jira metadata** (when Jira URLs or issue keys like `DAI-46460` are given):
    - Use `twg` (or Atlassian MCP as fallback) to fetch summary, description, issue type, parent/epic, and issue links (`blocks`, `is blocked by`, `relates to`).
 2. **Discover local source repositories**:
-   - Run `~/.local/bin/project-filter` and filter out linked worktrees (keep directories where `<dir>/.git` is a directory, not a file).
+   - Run `ws list --kind repo --json` (returns all discovered source git repositories, excluding linked worktrees and plain directories).
    - Match each ticket/task to its source repository using ticket metadata, repo names, or explicit user instructions. If a repo is ambiguous, ask once before proceeding.
 3. **Determine branch name and base ref**:
    - **Existing branch**: If the user asks to work on an existing local or `origin/<branch>` branch, use that exact branch name (do not re-prefix it).
    - **New branch from Jira**: Format as `<type>/<KEY>-<2-4-word-slug>` (lowercase kebab-case slug, 2–4 words so `<repo>--<slug>` stays readable in Rex). Default `<type>` to `feat`; use `fix` for bugs or `chore` for maintenance/infra when clearly indicated.
    - **New branch from description**: Format as `<type>/<2-4-word-slug>`.
-   - **Base ref**: Default to `worktree-new`'s built-in resolution (`origin/HEAD` -> `HEAD`). If the user specifies a custom `--base` ref (e.g. another feature branch or `origin/release`), verify it exists locally via `git -C <repo> rev-parse --verify --quiet <ref>`. If missing, offer to run `git -C <repo> fetch origin` before creating the worktree.
+   - **Base ref**: Default to `ws worktree add`'s built-in resolution (`origin/HEAD` -> `HEAD`). If the user specifies a custom `--base` ref (e.g. another feature branch or `origin/release`), verify it exists locally via `git -C <repo> rev-parse --verify --quiet <ref>`. If missing, offer to run `git -C <repo> fetch origin` before creating the worktree.
 
 ### Step 2: Multi-Ticket Triage (2+ Tickets Only)
 

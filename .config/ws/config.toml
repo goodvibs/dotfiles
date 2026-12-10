@@ -1,0 +1,9 @@
+pins = []
+
+[groups]
+work = "~/Developer/Work"
+personal = "~/Developer/Personal"
+
+[worktree]
+separator = "--"
+include_file = ".worktreeinclude"

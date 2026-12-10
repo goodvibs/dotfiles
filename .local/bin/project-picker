@@ -1,8 +1,0 @@
-#!/usr/bin/env nu
-
-# Interactively pick a git project or worktree using fzf.
-def main [] {
-    let filter = ($env.FILE_PWD | path expand | path join 'project-filter')
-    ^$filter | ^fzf --height=60% --layout=reverse --border --prompt='Project> '
-    exit $env.LAST_EXIT_CODE
-}

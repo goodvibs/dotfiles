@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "/opt/homebrew/bin/nu" --no-config-file "/Users/vibhav.singamshetty/Developer/Personal/ws/bin/ws" "$@"
