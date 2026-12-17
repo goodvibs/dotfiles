@@ -1,4 +1,8 @@
 [cache]
 auto_recover_targets = true
-fallback = "sccache"
 explain_miss = true
+local_max_size = "80GiB"
+count_held_in_max_size = true
+auto_recover_min_free_bytes = "20GiB"
+auto_clean_superseded_executables = 2
+target_liveness = true
