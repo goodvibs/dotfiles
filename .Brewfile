@@ -79,6 +79,8 @@ brew "hwatch"
 brew "imagemagick"
 # Handy way to save and run project-specific commands
 brew "just"
+# Content-addressed zero-copy build cache for Rust, C/C++ and more
+brew "kache"
 # Simple terminal UI for git commands
 brew "lazygit"
 # Cross-platform TUI database management tool
