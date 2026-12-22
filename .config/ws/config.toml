@@ -1,5 +1,3 @@
-pins = []
-
 [groups]
 work = "~/Developer/Work"
 personal = "~/Developer/Personal"

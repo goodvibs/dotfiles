@@ -64,12 +64,13 @@ for index = 1, 9 do
   rex.bind("cmd+[Digit" .. index .. "]", "session_tab_goto", { index = index })
 end
 
--- Workspace & worktree sessions (backed by `ws` and `ws-rex`).
+-- Workspace & worktree sessions (backed by `ws`).
 local ws_rex = require("ws_rex")
 ws_rex.setup({
+  ws_bin = "~/.local/bin/ws",
   bindings = {
     picker = "ctrl+shift+[KeyP]",
-    worktree_new = "ctrl+shift+[KeyW]",
+    create = "ctrl+shift+[KeyW]",
   },
   layout = function(ctx)
     return {
