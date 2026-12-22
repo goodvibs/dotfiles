@@ -75,7 +75,7 @@ ws_rex.setup({
   layout = function(ctx)
     return {
       ws_rex.shell_window("Editor", ctx.path, { "hx", "." }),
-      ws_rex.shell_window("Agent", ctx.path, ws_rex.agent_argv({ "agent" }, ctx.agent)),
+      ws_rex.shell_window("Agent", ctx.path, { "agent" }),
       ws_rex.shell_window("Shell", ctx.path),
     }
   end,
