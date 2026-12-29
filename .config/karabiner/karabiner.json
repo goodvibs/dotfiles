@@ -3,8 +3,45 @@
         {
             "complex_modifications": {
                 "rules": [
+            {
+                "description": "Cmd+Ctrl+U/D scroll page up/down (hold Caps Lock as Control)",
+                "manipulators": [
                     {
-                        "description": "Undertale: WASD move, J confirm, K cancel, H menu, Ctrl-F fullscreen",
+                        "from": {
+                            "key_code": "u",
+                            "modifiers": {
+                                "mandatory": ["command", "control"],
+                                "optional": ["any"]
+                            }
+                        },
+                        "to": [
+                            {
+                                "key_code": "page_up",
+                                "modifiers": ["command"]
+                            }
+                        ],
+                        "type": "basic"
+                    },
+                    {
+                        "from": {
+                            "key_code": "d",
+                            "modifiers": {
+                                "mandatory": ["command", "control"],
+                                "optional": ["any"]
+                            }
+                        },
+                        "to": [
+                            {
+                                "key_code": "page_down",
+                                "modifiers": ["command"]
+                            }
+                        ],
+                        "type": "basic"
+                    }
+                ]
+            },
+            {
+                "description": "Undertale: WASD move, J confirm, K cancel, H menu, Ctrl-F fullscreen",
                         "manipulators": [
                             {
                                 "conditions": [
