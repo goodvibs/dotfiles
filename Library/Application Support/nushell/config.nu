@@ -181,6 +181,7 @@ if (which fnm | is-not-empty) {
 
 alias lg = lazygit
 alias e = ls --all
+alias docker = podman
 
 # Open this config in Helix; apply changes with `exec nu`.
 def nu-config-open [] {

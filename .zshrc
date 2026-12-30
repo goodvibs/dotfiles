@@ -14,6 +14,7 @@ instant_prompt_shell() {
 ### ALIASES
 alias e='eza -a'
 alias lg='lazygit'
+alias docker='podman'
 
 ### PATH
 typeset -U path PATH
